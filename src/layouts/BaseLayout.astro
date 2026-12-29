@@ -29,7 +29,7 @@ const heroPreloadSrc = heroImg?.src ?? hero.bgImage;
 
 /**
  * Document shell: head metadata, fonts, structured data, the global stylesheet,
- * the fixed film-grain overlay and the inline SVG icon sprite. Page content is
+ * the inline SVG icon sprite. Page content is
  * provided via <slot />. Compiles to static HTML with a single deferred module.
  */
 const canonical = new URL(Astro.url.pathname, site.url).href;
@@ -82,7 +82,6 @@ const canonical = new URL(Astro.url.pathname, site.url).href;
   </noscript>
 </head>
 <body>
-  <div class="film-grain" aria-hidden="true"></div>
 
   <IconSprite />
 

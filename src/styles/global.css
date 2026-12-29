@@ -337,6 +337,10 @@ body{
   transform:translateZ(0);
 }
 
+/* PERF: only the portfolio cards overlap other content; everywhere else the
+   backdrop is flat, so the blur was invisible but recomputed on every scroll. */
+.glass-card:not(.card){backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+
 .inner-glow{
   position:absolute;
   inset:0;
@@ -350,34 +354,22 @@ body{
 .font-mono-code{font-family:'Space Mono',monospace}
 .font-handwriting{font-family:'Caveat',cursive}
 
-/* PERF: Film grain — was repainting every frame at z-index 100 with
-   mix-blend-mode. Adding contain + transform isolates it to its own
-   compositor layer. Visual identical. */
-.film-grain{
-  position:fixed;
-  inset:0;
-  pointer-events:none;
-  mix-blend-mode:overlay;
-  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.015'/%3E%3C/svg%3E");
-  z-index:100;
-  contain:strict;
-  transform:translateZ(0);
-  will-change:transform;
-}
-
 ::-webkit-scrollbar{width:4px}
 ::-webkit-scrollbar-track{background:var(--bg-primary)}
 ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:10px}
 
-/* PERF: spotlight — kept identical. The blur(40px) is heavy but visual. */
+/* PERF: spotlight + light leaks used filter:blur(40px/120px). The gradients
+   below are the same glow with the blur already baked into the stops, so the
+   GPU no longer blurs huge layers while scrolling. */
 .spotlight{
   position:absolute;
   width:700px;
   height:700px;
-  background:radial-gradient(circle,rgba(255,255,255,0.05) 0%,transparent 70%);
-  filter:blur(40px);
   pointer-events:none;
-  contain:layout style paint;
+}
+.spotlight::before{
+  content:'';position:absolute;inset:-120px;
+  background:radial-gradient(circle,rgba(255,255,255,0.04277) 0px,rgba(255,255,255,0.04182) 29px,rgba(255,255,255,0.03931) 59px,rgba(255,255,255,0.03588) 88px,rgba(255,255,255,0.03202) 118px,rgba(255,255,255,0.028) 147px,rgba(255,255,255,0.0239) 176px,rgba(255,255,255,0.01976) 206px,rgba(255,255,255,0.0156) 235px,rgba(255,255,255,0.01146) 264px,rgba(255,255,255,0.0075) 294px,rgba(255,255,255,0.00411) 323px,rgba(255,255,255,0.00175) 353px,rgba(255,255,255,0.00054) 382px,rgba(255,255,255,0.00011) 411px,rgba(255,255,255,0.00002) 441px,rgba(255,255,255,0) 470px);
 }
 
 @keyframes scanline{
@@ -394,18 +386,17 @@ body{
   will-change:transform;
 }
 
-/* PERF: light leaks — added contain to isolate the heavy blur repaints */
 .light-leak{
   position:absolute;
   width:800px;
   height:800px;
   pointer-events:none;
-  filter:blur(120px);
   opacity:0.45;
-  contain:layout style paint;
 }
-.light-orange{background:radial-gradient(circle,rgba(231,165,26,0.2) 0%,rgba(231,165,26,0.05) 35%,transparent 70%)}
-.light-yellow{background:radial-gradient(circle,rgba(231,165,26,0.2) 0%,rgba(231,165,26,0.05) 35%,transparent 70%)}
+.light-leak::before{
+  content:'';position:absolute;inset:-360px;
+  background:radial-gradient(circle,rgba(231,165,26,0.09361) 0px,rgba(231,165,26,0.09053) 48px,rgba(231,165,26,0.08193) 95px,rgba(231,165,26,0.06954) 143px,rgba(231,165,26,0.05551) 190px,rgba(231,165,26,0.04175) 238px,rgba(231,165,26,0.0296) 285px,rgba(231,165,26,0.0197) 333px,rgba(231,165,26,0.01222) 380px,rgba(231,165,26,0.007) 428px,rgba(231,165,26,0.00367) 475px,rgba(231,165,26,0.00173) 523px,rgba(231,165,26,0.00074) 570px,rgba(231,165,26,0.00028) 618px,rgba(231,165,26,0.00009) 665px,rgba(231,165,26,0.00003) 713px,rgba(231,165,26,0) 760px);
+}
 
 h4,h5,h6{font-family:'Oswald',sans-serif}
 
@@ -512,7 +503,8 @@ h4,h5,h6{font-family:'Oswald',sans-serif}
    This stops the infinite animation tick on CPU. Resumes when visible. */
 .marquee-paused .animate-track-left,
 .marquee-paused .animate-track-right,
-.marquee-paused .bts-track{
+.marquee-paused .bts-track,
+.marquee-paused .b3eed-sweep::before{
   animation-play-state:paused !important;
 }
 
@@ -542,16 +534,18 @@ h4,h5,h6{font-family:'Oswald',sans-serif}
 
 /* B3EED PREMIUM MOTION STYLES */
 @keyframes lightSweep{
-  0%{background-position:-200% center}
-  100%{background-position:200% center}
+  0%{transform:translateX(-200%)}
+  100%{transform:translateX(200%)}
 }
 .b3eed-sweep{
   position:absolute;inset:0;pointer-events:none;z-index:0;
-  background:linear-gradient(90deg,transparent,rgba(231,165,26,0.04),transparent);
-  background-size:50% 100%;
-  background-repeat:no-repeat;
-  animation:lightSweep 12s infinite linear;
   contain:strict;
+}
+/* PERF: moves with transform (GPU) instead of repainting background-position. */
+.b3eed-sweep::before{
+  content:'';position:absolute;top:0;bottom:0;left:0;width:50%;
+  background:linear-gradient(90deg,transparent,rgba(231,165,26,0.04),transparent);
+  animation:lightSweep 12s infinite linear;
 }
 
 /* B3EED BTS STRIP ANIMATION */
@@ -562,9 +556,8 @@ h4,h5,h6{font-family:'Oswald',sans-serif}
 .bts-track{animation:bts-scroll 90s linear infinite;display:flex;width:max-content;will-change:transform}
 .b3eed-section:hover .bts-track{animation-play-state:paused}
 
-/* PERF: content-visibility:auto on below-fold sections lets the browser
-   skip rendering work until they're near the viewport. Massive TBT win.
-   The `contain-intrinsic-size` reserves space to avoid CLS. */
+/* PERF: isolate each section. content-visibility:auto was removed: its 900px
+   height guess made the page jump and hitch as sections rendered mid-scroll. */
 section#about,
 section#graduation,
 section#skills,
@@ -573,8 +566,7 @@ section#b3eed,
 section#memories,
 section#portfolio,
 section#contact{
-  content-visibility:auto;
-  contain-intrinsic-size:1px 900px;
+  contain:layout style paint;
 }
 
 /* --- RESPONSIVE REFACTORING FIXES --- */
@@ -648,7 +640,7 @@ html,body{
 /* PERF: Respect reduced motion preference. Disables infinite animations
    for users who request it. */
 @media (prefers-reduced-motion:reduce){
-  .animate-track-left,.animate-track-right,.bts-track,.b3eed-sweep,.scanline{
+  .animate-track-left,.animate-track-right,.bts-track,.b3eed-sweep::before,.scanline{
     animation:none !important;
   }
   *{

@@ -2,7 +2,8 @@
  * Cinematic "Prime Portfolio" carousel.
  *
  * Lazy-loads the bundled GSAP core + Draggable (dynamic import, split into its
- * own chunk) only when the user scrolls within 500px of the section. On desktop it
+ * own chunk) once the page is loaded and idle, or sooner if the user scrolls
+ * within 500px of the section. On desktop it
  * renders a 3D coverflow carousel; on smaller screens a draggable card stack.
  *
  * Logic is preserved verbatim from the original inline implementation; the
@@ -65,6 +66,12 @@ export function initCarousel(): void {
   } else {
     load();
   }
+
+  // Build the carousel while the page is idle, so it never lands mid-scroll.
+  const whenIdle = () =>
+    'requestIdleCallback' in window ? requestIdleCallback(load, { timeout: 3000 }) : setTimeout(load, 800);
+  if (document.readyState === 'complete') whenIdle();
+  else window.addEventListener('load', whenIdle, { once: true });
 
   function runPortfolio(): void {
     const gsap = window.gsap as Gsap;
